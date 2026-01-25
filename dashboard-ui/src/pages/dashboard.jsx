@@ -10,9 +10,12 @@ import {
 import Header from "../components/header";
 import KPIBox from "../components/kpibox";
 import ComplianceLineChart from "../components/complianceLineChart";
+import RoomBarChart from "../components/roomBarChart";
+import CaseDetailsTable from "../components/caseDetailsTable";
 
 import { generateMockData } from "../data/mockdata";
 import { complianceTrendData } from "../data/chartdata";
+import { roomComplianceData } from "../data/roomchartdata";
 
 const Dashboard = () => {
   // generate mock data once
@@ -164,25 +167,49 @@ const Dashboard = () => {
             {/* CASE DETAILS TAB */}
             {tab === 1 && (
               <Box>
-                <Typography variant="h6" fontWeight="bold" mb={2}>
+                <Typography variant="h6" fontWeight="bold" mb={3}>
                   Surgical Cases
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Case-level hand hygiene compliance (expandable table coming
-                  next).
-                </Typography>
+
+                <CaseDetailsTable data={data.slice(0, 10)} />
               </Box>
             )}
 
             {/* ROOM ANALYSIS TAB */}
             {tab === 2 && (
               <Box>
-                <Typography variant="h6" fontWeight="bold" mb={2}>
-                  Room Analysis
+                <Typography variant="h6" fontWeight="bold" mb={3}>
+                  Room-wise Compliance
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Operating room performance comparison and metrics.
-                </Typography>
+
+                <Box
+                  sx={{
+                    background: "linear-gradient(180deg, #f0f7ff, #e9f2ff)",
+                    borderRadius: 4,
+                    p: 3,
+                  }}
+                >
+                  <Typography variant="subtitle1" fontWeight="bold" mb={2}>
+                    Compliance by Operating Room
+                  </Typography>
+
+                  <RoomBarChart data={roomComplianceData} />
+
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      mt: 2,
+                    }}
+                  >
+                    <Typography variant="body2" color="error">
+                      ● Below target (95%)
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Updated daily
+                    </Typography>
+                  </Box>
+                </Box>
               </Box>
             )}
 
