@@ -17,11 +17,16 @@ import { generateMockData } from "../data/mockdata";
 import { complianceTrendData } from "../data/chartdata";
 import { roomComplianceData } from "../data/roomchartdata";
 
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+
 const Dashboard = () => {
-  // generate mock data once
+  const [tab, setTab] = useState(0);
+
+  // ✅ MOCK DATA SOURCE
   const data = useMemo(() => generateMockData(), []);
 
-  // basic stats
+  // ✅ KPI AGGREGATION (MOCK)
   const totalEntries = data.reduce((sum, d) => sum + d.totalEntries, 0);
   const totalCompliant = data.reduce((sum, d) => sum + d.compliantEntries, 0);
   const totalNonCompliant = totalEntries - totalCompliant;
@@ -30,15 +35,45 @@ const Dashboard = () => {
     ? ((totalCompliant / totalEntries) * 100).toFixed(1)
     : "0.0";
 
-  // tab state
-  const [tab, setTab] = useState(0);
+  // ✅ PDF EXPORT
+  const handleExportPDF = async () => {
+    const report = document.getElementById("pdf-report");
+    if (!report) return;
+
+    report.style.display = "block";
+
+    const canvas = await html2canvas(report, {
+      scale: 2,
+      useCORS: true,
+    });
+
+    report.style.display = "none";
+
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new jsPDF("p", "mm", "a4");
+
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+    pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+
+    const timestamp = new Date()
+      .toISOString()
+      .replace(/T/, "_")
+      .replace(/:/g, "-")
+      .split(".")[0];
+
+    pdf.save(`OR_Hand_Hygiene_Report_${timestamp}.pdf`);
+  };
 
   return (
     <Box sx={{ minHeight: "100vh", backgroundColor: "#f5f7fa" }}>
-      {/* Header */}
-      <Header />
+      {/* HEADER */}
+      <Header onExportPDF={handleExportPDF} />
 
-      {/* Main content */}
+      {/* ===================== */}
+      {/* VISIBLE DASHBOARD */}
+      {/* ===================== */}
       <Box sx={{ px: 4, py: 4 }}>
         {/* KPI GRID */}
         <Grid container spacing={3} mb={4}>
@@ -57,7 +92,7 @@ const Dashboard = () => {
               icon={Users}
               label="Total Entry Events"
               value={totalEntries}
-              subtitle="Last 7 days"
+              subtitle="Simulated OR activity"
               color="blue"
             />
           </Grid>
@@ -67,7 +102,7 @@ const Dashboard = () => {
               icon={CheckCircle}
               label="Compliant Events"
               value={totalCompliant}
-              subtitle={`${data.length} surgical cases`}
+              subtitle="Hygiene performed"
               color="green"
             />
           </Grid>
@@ -83,18 +118,12 @@ const Dashboard = () => {
           </Grid>
         </Grid>
 
-        {/* MAIN CARD WITH TABS */}
+        {/* MAIN CARD */}
         <Paper elevation={3} sx={{ borderRadius: 4 }}>
-          {/* Tabs */}
           <Tabs
             value={tab}
-            onChange={(e, newValue) => setTab(newValue)}
-            indicatorColor="primary"
-            textColor="primary"
-            sx={{
-              borderBottom: "1px solid #e0e0e0",
-              px: 2,
-            }}
+            onChange={(e, v) => setTab(v)}
+            sx={{ borderBottom: "1px solid #e0e0e0", px: 2 }}
           >
             <Tab label="Overview" />
             <Tab label="Case Details" />
@@ -102,130 +131,66 @@ const Dashboard = () => {
             <Tab label="Trends" />
           </Tabs>
 
-          {/* Tab Content */}
           <Box sx={{ p: 4 }}>
-            {/* OVERVIEW TAB */}
             {tab === 0 && (
-              <Box>
-                <Typography variant="h6" fontWeight="bold" mb={3}>
-                  Compliance Trend
-                </Typography>
-
-                <Box
-                  sx={{
-                    background: "linear-gradient(180deg, #f3f7ff, #eef3ff)",
-                    borderRadius: 4,
-                    p: 3,
-                  }}
-                >
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      mb: 2,
-                    }}
-                  >
-                    <Typography variant="subtitle1" fontWeight="bold">
-                      Last 7 Days
-                    </Typography>
-
-                    <Box
-                      sx={{
-                        background: "#ffffff",
-                        px: 2,
-                        py: 0.5,
-                        borderRadius: 2,
-                        boxShadow: 1,
-                        fontSize: 14,
-                      }}
-                    >
-                      Target: 95%
-                    </Box>
-                  </Box>
-
-                  <ComplianceLineChart data={complianceTrendData} />
-
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      mt: 2,
-                    }}
-                  >
-                    <Typography variant="body2" color="error">
-                      ● Target: 95%
-                    </Typography>
-                    <Typography variant="body2" color="success.main">
-                      ● Average: {complianceRate}%
-                    </Typography>
-                  </Box>
-                </Box>
-              </Box>
+              <ComplianceLineChart data={complianceTrendData} />
             )}
 
-            {/* CASE DETAILS TAB */}
             {tab === 1 && (
-              <Box>
-                <Typography variant="h6" fontWeight="bold" mb={3}>
-                  Surgical Cases
-                </Typography>
-
-                <CaseDetailsTable data={data.slice(0, 10)} />
-              </Box>
+              <CaseDetailsTable data={data.slice(0, 10)} />
             )}
 
-            {/* ROOM ANALYSIS TAB */}
             {tab === 2 && (
-              <Box>
-                <Typography variant="h6" fontWeight="bold" mb={3}>
-                  Room-wise Compliance
-                </Typography>
-
-                <Box
-                  sx={{
-                    background: "linear-gradient(180deg, #f0f7ff, #e9f2ff)",
-                    borderRadius: 4,
-                    p: 3,
-                  }}
-                >
-                  <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                    Compliance by Operating Room
-                  </Typography>
-
-                  <RoomBarChart data={roomComplianceData} />
-
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      mt: 2,
-                    }}
-                  >
-                    <Typography variant="body2" color="error">
-                      ● Below target (95%)
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Updated daily
-                    </Typography>
-                  </Box>
-                </Box>
-              </Box>
+              <RoomBarChart data={roomComplianceData} />
             )}
 
-            {/* TRENDS TAB */}
             {tab === 3 && (
-              <Box>
-                <Typography variant="h6" fontWeight="bold" mb={2}>
-                  Trends
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Long-term compliance trends (Firebase-powered).
-                </Typography>
-              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Trends shown using simulated historical data.
+                Real-time Firebase integration is available when deployed.
+              </Typography>
             )}
           </Box>
         </Paper>
+      </Box>
+
+      {/* ===================== */}
+      {/* HIDDEN PDF REPORT */}
+      {/* ===================== */}
+      <Box
+        id="pdf-report"
+        sx={{
+          display: "none",
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "210mm",
+          padding: "16mm",
+          backgroundColor: "#ffffff",
+        }}
+      >
+        <Typography variant="h4" fontWeight="bold" mb={1}>
+          Operating Room Hand Hygiene Compliance Report
+        </Typography>
+
+        <Typography variant="body2" color="text.secondary" mb={3}>
+          Generated on {new Date().toLocaleDateString()}
+        </Typography>
+
+        <Typography variant="h6" fontWeight="bold" mb={2}>
+          Compliance Summary
+        </Typography>
+
+        <Grid container spacing={2} mb={3}>
+          <Grid item xs={3}>Compliance: {complianceRate}%</Grid>
+          <Grid item xs={3}>Entries: {totalEntries}</Grid>
+          <Grid item xs={3}>Compliant: {totalCompliant}</Grid>
+          <Grid item xs={3}>Non-Compliant: {totalNonCompliant}</Grid>
+        </Grid>
+
+        <ComplianceLineChart data={complianceTrendData} />
+        <RoomBarChart data={roomComplianceData} />
+        <CaseDetailsTable data={data.slice(0, 10)} />
       </Box>
     </Box>
   );

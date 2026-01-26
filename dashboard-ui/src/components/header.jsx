@@ -1,6 +1,6 @@
 import { Box, Typography, Button } from "@mui/material";
 
-const Header = () => {
+const Header = ({ onExportPDF }) => {
   return (
     <Box
       sx={{
@@ -10,21 +10,25 @@ const Header = () => {
         py: 3,
         display: "flex",
         justifyContent: "space-between",
+        alignItems: "center",
       }}
     >
       <Box>
         <Typography variant="h4" fontWeight="bold">
-          Infection Control Dashboard
+          SaniSense Dashboard
         </Typography>
         <Typography variant="body2" color="text.secondary">
           Real-time OR hand hygiene monitoring
         </Typography>
       </Box>
 
-      <Box display="flex" gap={2}>
-        <Button variant="outlined">Refresh</Button>
-        <Button variant="contained">Export Report</Button>
-      </Box>
+      {/* ONLY keep actions that work */}
+      <Button
+        variant="contained"
+        onClick={onExportPDF}
+      >
+        Export PDF
+      </Button>
     </Box>
   );
 };
